@@ -68,7 +68,7 @@ function App() {
             
             {/* User Client Routes */}
             <Route path="/" element={<UserLayout />}>
-              <Route index element={<Home />} />
+              <Route index element={<Navigate to="/admin" replace />} />
               <Route path="restaurant/:id" element={<RestaurantDetails />} />
               <Route path="support" element={<Support />} />
               

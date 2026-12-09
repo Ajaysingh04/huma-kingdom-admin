@@ -3,7 +3,7 @@ import { store } from '../store/index.js';
 import { setCredentials, logout } from '../store/authSlice.js';
 
 const getApiUrl = () => {
-  return (import.meta.env.VITE_API_URL || 'https://food-app-xc12.onrender.com/api').trim();
+  return (import.meta.env.VITE_API_URL || 'https://huma-kingdom.onrender.com/api').trim();
 };
 
 const API = axios.create({
@@ -40,7 +40,7 @@ API.interceptors.response.use(
       try {
         // Run refresh request
         const res = await axios.post(
-          `${import.meta.env.VITE_API_URL || 'https://food-app-xc12.onrender.com/api'}/auth/refresh`,
+          `${import.meta.env.VITE_API_URL || 'https://huma-kingdom.onrender.com/api'}/auth/refresh`,
           {},
           { withCredentials: true }
         );
