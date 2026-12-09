@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    
+    <!-- Primary Page Title & Meta -->
+    <title>Huma Kingdom | Premium Food Delivery</title>
+    <meta name="title" content="Huma Kingdom | Premium Food Delivery" />
+    <meta name="description" content="Order gourmet meals from top-rated restaurants, track live delivery fleets in real-time, and manage your culinary enterprise with Huma Kingdom." />
+    <meta name="keywords" content="Huma Kingdom, Huma, Food Delivery, Gourmet Food, Fast Delivery, Restaurant Partner, Admin Portal, Online Food Order" />
+    <meta name="theme-color" content="#f97316" />
+    <meta name="author" content="Huma Kingdom" />
+
+    <!-- Favicon & Icons -->
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Open Graph / Facebook / WhatsApp / Telegram Preview Meta Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://frontend-iota-sepia-51.vercel.app/" />
+    <meta property="og:site_name" content="Appsica Food Delivery" />
+    <meta property="og:title" content="Appsica | Premium Food Delivery & Super Admin Suite" />
+    <meta property="og:description" content="Order gourmet meals from top-rated restaurants, track live delivery in real-time, and manage kitchen orders with Appsica." />
+    <meta property="og:image" content="https://frontend-iota-sepia-51.vercel.app/og-image.jpg" />
+    <meta property="og:image:secure_url" content="https://frontend-iota-sepia-51.vercel.app/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Appsica Premium Food Delivery" />
+
+    <!-- Twitter / X Link Preview Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://frontend-iota-sepia-51.vercel.app/" />
+    <meta name="twitter:title" content="Appsica | Premium Food Delivery & Super Admin Suite" />
+    <meta name="twitter:description" content="Order gourmet meals from top-rated restaurants, track live delivery in real-time, and manage kitchen orders with Appsica." />
+    <meta name="twitter:image" content="https://frontend-iota-sepia-51.vercel.app/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Appsica Premium Food Delivery" />
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <!-- Razorpay Checkout -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <!-- Immediate Theme Initialization (Auto Dark Mode) -->
+    <script>
+      (function() {
+        try {
+          var hasSet = localStorage.getItem('appsica_dark_default_set_v1');
+          if (!hasSet) {
+            localStorage.setItem('appsica_dark_default_set_v1', 'true');
+            localStorage.setItem('theme', 'dark');
+            document.documentElement.classList.add('dark');
+          } else {
+            var currentTheme = localStorage.getItem('theme');
+            if (currentTheme === 'light') {
+              document.documentElement.classList.remove('dark');
+            } else {
+              document.documentElement.classList.add('dark');
+            }
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body class="bg-lightBg-default text-slate-800 dark:bg-darkBg-default dark:text-slate-100 transition-colors duration-300 font-sans">
+    <div id="root"></div>
+    <div id="google_translate_element"></div>
+    <!-- Google Translate Script -->
+    <script type="text/javascript">
+      function googleTranslateElementInit() {
+        new google.translate.TranslateElement({pageLanguage: 'en', autoDisplay: false}, 'google_translate_element');
+      }
+    </script>
+    <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+    
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
