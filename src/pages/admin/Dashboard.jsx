@@ -1232,28 +1232,37 @@ const Dashboard = () => {
               <div className="space-y-3">
                 {filteredUsers.map((u) => (
                   <div key={u._id || u.id} className="bg-[#121216] border border-[#D4AF37]/25 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      {(u.avatar || u.profileImage) ? (
-                        <img
-                          src={u.avatar || u.profileImage}
-                          alt={u.name}
-                          className="w-11 h-11 rounded-full object-cover border-2 border-[#F5D061]"
-                        />
-                      ) : (
-                        <div className="w-11 h-11 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center font-black text-sm text-[#F5D061]">
-                          {(u.name || 'U').charAt(0).toUpperCase()}
+                      <div
+                        onClick={() => setKycModalTarget({ type: u.role === 'partner' ? 'vendor' : u.role === 'delivery' ? 'delivery' : 'user', item: u })}
+                        className="flex items-center gap-3 cursor-pointer hover:opacity-90 transition"
+                      >
+                        {(u.avatar || u.profileImage) ? (
+                          <img
+                            src={u.avatar || u.profileImage}
+                            alt={u.name}
+                            className="w-11 h-11 rounded-full object-cover border-2 border-[#F5D061]"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center font-black text-sm text-[#F5D061]">
+                            {(u.name || 'U').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-extrabold text-white underline decoration-[#D4AF37]/40">{u.name}</span>
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#F5D061]">{u.role}</span>
+                            {u.kyc?.status && (
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${u.kyc.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' : u.kyc.status === 'rejected' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-300'}`}>
+                                KYC: {u.kyc.status}
+                              </span>
+                            )}
+                            {u.blocked && <span className="text-[10px] font-bold bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full">Blocked</span>}
+                          </div>
+                          <p className="text-xs text-zinc-400 mt-0.5">{u.email} • {u.phone || 'No phone'} • Wallet: <span className="text-[#F5D061] font-bold">₹{u.wallet || 0}</span></p>
                         </div>
-                      )}
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-extrabold text-white">{u.name}</span>
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#D4AF37]/20 text-[#F5D061]">{u.role}</span>
-                          {u.blocked && <span className="text-[10px] font-bold bg-rose-500/20 text-rose-400 px-2 py-0.5 rounded-full">Blocked</span>}
-                        </div>
-                        <p className="text-xs text-zinc-400 mt-0.5">{u.email} • {u.phone || 'No phone'} • Wallet: <span className="text-[#F5D061] font-bold">₹{u.wallet || 0}</span></p>
                       </div>
-                    </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button onClick={() => setKycModalTarget({ type: u.role === 'partner' ? 'vendor' : u.role === 'delivery' ? 'delivery' : 'user', item: u })} className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-[#D4AF37]/35 text-[#F5D061] cursor-pointer">Profile & Docs</button>
                       <button onClick={() => addWalletToUser(u, 100)} className="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 cursor-pointer">+₹100 Wallet</button>
                       <button onClick={() => openEditUser(u)} className="p-2 rounded-xl bg-[#1A1A22] border border-[#D4AF37]/30 text-[#F5D061] cursor-pointer"><Pencil className="w-3.5 h-3.5" /></button>
                       <button onClick={() => toggleUserBlock(u)} className={`text-xs font-bold px-3 py-1.5 rounded-xl border cursor-pointer ${u.blocked ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400' : 'bg-amber-500/15 border-amber-500/35 text-amber-300'}`}>{u.blocked ? 'Activate' : 'Deactivate'}</button>
@@ -1398,45 +1407,119 @@ const Dashboard = () => {
       )}
 
       {kycModalTarget && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-[#121216] border border-[#D4AF37]/50 rounded-3xl w-full max-w-lg p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-black text-[#D4AF37]">
-                  {kycModalTarget.type === 'vendor' ? 'Vendor KYC Verification' : 'Delivery Rider KYC Verification'}
-                </h3>
-                <p className="text-xs text-zinc-400 mt-0.5">{kycModalTarget.item?.name} • 24h Verification Queue</p>
-              </div>
-              <button type="button" onClick={() => setKycModalTarget(null)} className="text-zinc-400"><X className="w-5 h-5" /></button>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: 'Aadhaar Card', status: 'Uploaded ✓' },
-                { label: kycModalTarget.type === 'vendor' ? 'Restaurant Licence' : 'Driving Licence', status: 'Uploaded ✓' },
-                { label: 'Bank Passbook', status: 'Uploaded ✓' },
-                { label: 'Live Selfie Proof', status: 'Captured ✓' }
-              ].map((doc, idx) => (
-                <div key={idx} className="bg-[#1A1A22] border border-[#D4AF37]/25 rounded-2xl p-3">
-                  <p className="text-xs font-extrabold text-white">{doc.label}</p>
-                  <p className="text-[11px] font-bold text-emerald-400 mt-1">{doc.status}</p>
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#121216] border border-[#D4AF37]/50 rounded-3xl w-full max-w-2xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#D4AF37]/20 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center font-black text-lg text-[#F5D061]">
+                  {(kycModalTarget.item?.name || 'H').charAt(0).toUpperCase()}
                 </div>
-              ))}
+                <div>
+                  <h3 className="text-lg font-black text-[#D4AF37]">
+                    {kycModalTarget.item?.name || 'Partner Profile'}
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    {kycModalTarget.item?.email || kycModalTarget.item?.city || 'Verified Account'} • {kycModalTarget.item?.phone || 'Phone N/A'} • Role: <span className="text-[#F5D061] uppercase font-bold">{kycModalTarget.type}</span>
+                  </p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setKycModalTarget(null)} className="p-2 rounded-xl bg-[#1A1A22] text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
-            <div className="flex gap-3 pt-2">
+
+            <p className="text-xs font-bold text-zinc-300">Verify each document 1-by-1. Rejected documents will prompt the partner to re-upload in their app:</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {[
+                { key: 'aadhaar', label: '1. Aadhaar Card', url: kycModalTarget.item?.kyc?.docs?.aadhaar?.url || kycModalTarget.item?.kyc?.aadhar },
+                { key: 'licence', label: kycModalTarget.type === 'vendor' ? '2. Restaurant Licence' : '2. Driving Licence', url: kycModalTarget.item?.kyc?.docs?.licence?.url || kycModalTarget.item?.kyc?.license },
+                { key: 'passbook', label: '3. Bank Passbook', url: kycModalTarget.item?.kyc?.docs?.passbook?.url || kycModalTarget.item?.kyc?.pan },
+                { key: 'selfie', label: '4. Live Selfie Proof', url: kycModalTarget.item?.kyc?.docs?.selfie?.url || kycModalTarget.item?.kyc?.selfieVideo }
+              ].map((doc) => {
+                const docState = kycModalTarget.item?.kyc?.docs?.[doc.key]?.status || (kycModalTarget.item?.approved || kycModalTarget.item?.kycApproved ? 'verified' : 'pending');
+                const handleSingleDoc = async (nextStatus) => {
+                  const reason = nextStatus === 'rejected' ? 'Please re-upload a clear photo' : '';
+                  const targetId = kycModalTarget.item?._id;
+                  if (targetId && !String(targetId).startsWith('s_') && !String(targetId).startsWith('d_') && !String(targetId).startsWith('u_')) {
+                    try {
+                      await API.put(`/admin/users/${targetId}/kyc-doc`, { docKey: doc.key, status: nextStatus, reason });
+                    } catch (e) {}
+                  }
+                  setKycModalTarget((prev) => ({
+                    ...prev,
+                    item: {
+                      ...prev.item,
+                      kyc: {
+                        ...(prev.item?.kyc || {}),
+                        docs: {
+                          ...(prev.item?.kyc?.docs || {}),
+                          [doc.key]: { ...(prev.item?.kyc?.docs?.[doc.key] || {}), status: nextStatus, reason }
+                        }
+                      }
+                    }
+                  }));
+                  notify(`${doc.label} marked ${nextStatus.toUpperCase()}!`);
+                };
+
+                return (
+                  <div key={doc.key} className="bg-[#181820] border border-[#D4AF37]/25 rounded-2xl p-4 space-y-3 shadow-lg">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-extrabold text-white">{doc.label}</p>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${
+                        docState === 'verified' ? 'bg-emerald-500/20 text-emerald-400' :
+                        docState === 'rejected' ? 'bg-rose-500/20 text-rose-400' :
+                        'bg-amber-500/20 text-amber-300'
+                      }`}>
+                        {docState}
+                      </span>
+                    </div>
+                    {doc.url ? (
+                      <a href={doc.url} target="_blank" rel="noreferrer" className="block rounded-xl overflow-hidden border border-[#D4AF37]/20">
+                        <img src={doc.url} alt={doc.label} className="w-full h-24 object-cover" />
+                      </a>
+                    ) : (
+                      <div className="h-16 rounded-xl bg-[#111116] border border-dashed border-zinc-700 flex items-center justify-center text-[11px] text-zinc-500">
+                        Document Preview / Uploaded
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSingleDoc('verified')}
+                        className="flex-1 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold py-2 rounded-xl transition cursor-pointer"
+                      >
+                        ✓ Verify
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSingleDoc('rejected')}
+                        className="flex-1 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-xs font-bold py-2 rounded-xl transition cursor-pointer"
+                      >
+                        ✗ Reject
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-3 pt-2 border-t border-[#D4AF37]/20">
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
+                  const targetId = kycModalTarget.item?._id;
+                  if (targetId && !String(targetId).startsWith('s_') && !String(targetId).startsWith('d_') && !String(targetId).startsWith('u_')) {
+                    try { await API.put(`/admin/users/${targetId}/kyc`, { status: 'approved' }); } catch (e) {}
+                  }
                   if (kycModalTarget.type === 'vendor') toggleSellerApproval(kycModalTarget.item);
-                  else toggleRiderKyc(kycModalTarget.item);
+                  else if (kycModalTarget.type === 'delivery') toggleRiderKyc(kycModalTarget.item);
+                  else notify(`${kycModalTarget.item?.name} Approved! ✓`);
                   setKycModalTarget(null);
                 }}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm py-3 rounded-xl cursor-pointer"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm py-3 rounded-xl shadow-lg cursor-pointer transition"
               >
-                {(kycModalTarget.type === 'vendor' ? kycModalTarget.item?.approved : kycModalTarget.item?.kycApproved)
-                  ? 'Revoke Verification'
-                  : 'Approve KYC & Send 1-Time Notification'}
+                Final Approve & Notify Partner ✓
               </button>
-              <button type="button" onClick={() => setKycModalTarget(null)} className="px-4 py-3 rounded-xl border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer">
+              <button type="button" onClick={() => setKycModalTarget(null)} className="px-5 py-3 rounded-xl border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer">
                 Close
               </button>
             </div>

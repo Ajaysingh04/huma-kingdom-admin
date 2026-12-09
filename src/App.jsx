@@ -108,13 +108,20 @@ function App() {
             {/* Direct Testing Route for Full-Access Huma Kingdom Web Admin Panel */}
             <Route path="/admin-panel" element={<AdminDashboard />} />
 
-            {/* Admin Dashboard Routes */}
-            <Route path="/admin" element={
+            {/* Admin Dashboard Routes (Direct Huma Kingdom Single-Sidebar Dashboard) */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/admin/*" element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminLayout />
               </ProtectedRoute>
             }>
-              <Route index element={<AdminDashboard />} />
               <Route path="orders" element={<OrderManage />} />
               <Route path="foods" element={<FoodManage />} />
               <Route path="restaurants" element={<RestaurantManage />} />
