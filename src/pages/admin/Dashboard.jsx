@@ -1459,7 +1459,7 @@ const Dashboard = () => {
                 { key: 'passbook', label: '3. Bank Passbook', url: kycModalTarget.item?.kyc?.docs?.passbook?.url || kycModalTarget.item?.kyc?.pan },
                 { key: 'selfie', label: '4. Live Selfie Proof', url: kycModalTarget.item?.kyc?.docs?.selfie?.url || kycModalTarget.item?.kyc?.selfieVideo }
               ].map((doc) => {
-                const docState = kycModalTarget.item?.kyc?.docs?.[doc.key]?.status || (kycModalTarget.item?.approved || kycModalTarget.item?.kycApproved ? 'verified' : 'pending');
+                const docState = kycModalTarget.item?.kyc?.docs?.[doc.key]?.status || (kycModalTarget.item?.kyc?.status === 'approved' ? 'verified' : 'pending');
                 const handleSingleDoc = async (nextStatus) => {
                   const reason = nextStatus === 'rejected' ? 'Please re-upload a clear photo' : '';
                   const targetId = kycModalTarget.item?._id;
