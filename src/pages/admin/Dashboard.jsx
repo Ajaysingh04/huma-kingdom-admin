@@ -256,8 +256,21 @@ const Dashboard = () => {
       if (liveOrders && liveOrders.length > 0) setOrders(liveOrders);
       const liveUsers = extractArr(usersRes);
       if (liveUsers && liveUsers.length > 0) {
-        setUsers(liveUsers);
-        const liveRiders = liveUsers.filter((u) => u.role === 'delivery');
+        const normalizedUsers = liveUsers.map((u) => ({
+          ...u,
+          kycApproved: u.kyc?.status === 'approved',
+          approved: u.kyc?.status === 'approved'
+        }));
+        setUsers(normalizedUsers);
+        const livePartners = normalizedUsers.filter((u) => u.role === 'partner');
+        if (livePartners.length > 0) {
+          setSellers((prev) => {
+            const partnerIds = new Set(livePartners.map((p) => p._id));
+            const restOnly = prev.filter((s) => !partnerIds.has(s._id) && s.role !== 'partner');
+            return [...livePartners, ...restOnly];
+          });
+        }
+        const liveRiders = normalizedUsers.filter((u) => u.role === 'delivery');
         if (liveRiders.length > 0) setRiders(liveRiders);
       }
       const liveCoupons = extractArr(couponsRes);
@@ -832,25 +845,36 @@ const Dashboard = () => {
                     <button onClick={() => setActiveTab('sellers')} className="text-xs text-zinc-400 hover:text-[#F5D061] cursor-pointer">View All →</button>
                   </div>
                   <div className="space-y-2.5">
-                    {sellers.filter((s) => !s.approved).map((s) => (
-                      <div key={s._id} className="flex items-center justify-between bg-[#18181F] border border-[#D4AF37]/25 rounded-xl p-3">
+                    {users.filter((u) => (u.role === 'partner' || u.role === 'delivery') && u.kyc?.status !== 'approved').map((u) => (
+                      <div
+                        key={u._id}
+                        onClick={() => setKycModalTarget({ type: u.role === 'partner' ? 'vendor' : 'delivery', item: u })}
+                        className="flex items-center justify-between bg-[#18181F] border border-[#D4AF37]/25 hover:border-[#F5D061] rounded-xl p-3 cursor-pointer transition"
+                      >
                         <div>
-                          <p className="text-sm font-extrabold text-white">{s.name} <span className="text-[10px] text-amber-300">(Vendor)</span></p>
-                          <p className="text-xs text-zinc-400">{s.city} • {s.category}</p>
+                          <p className="text-sm font-extrabold text-white">
+                            {u.name}{' '}
+                            <span className={`text-[10px] ${u.role === 'partner' ? 'text-amber-300' : 'text-sky-300'}`}>
+                              ({u.role === 'partner' ? 'Vendor' : 'Delivery Rider'})
+                            </span>
+                          </p>
+                          <p className="text-xs text-zinc-400">
+                            {u.email} {u.phone ? `• ${u.phone}` : ''} • KYC: {u.kyc?.status || 'pending'}
+                          </p>
                         </div>
-                        <button onClick={() => toggleSellerApproval(s)} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">Approve</button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setKycModalTarget({ type: u.role === 'partner' ? 'vendor' : 'delivery', item: u });
+                          }}
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                        >
+                          Verify Docs →
+                        </button>
                       </div>
                     ))}
-                    {riders.filter((r) => !r.kycApproved).map((r) => (
-                      <div key={r._id} className="flex items-center justify-between bg-[#18181F] border border-[#D4AF37]/25 rounded-xl p-3">
-                        <div>
-                          <p className="text-sm font-extrabold text-white">{r.name} <span className="text-[10px] text-sky-300">(Rider KYC)</span></p>
-                          <p className="text-xs text-zinc-400">{r.vehicle} • {r.city}</p>
-                        </div>
-                        <button onClick={() => toggleRiderKyc(r)} className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">Approve KYC</button>
-                      </div>
-                    ))}
-                    {sellers.every((s) => s.approved) && riders.every((r) => r.kycApproved) && (
+                    {users.filter((u) => (u.role === 'partner' || u.role === 'delivery') && u.kyc?.status !== 'approved').length === 0 && (
                       <p className="text-xs text-zinc-400 py-4 text-center">All vendors & riders verified!</p>
                     )}
                   </div>
