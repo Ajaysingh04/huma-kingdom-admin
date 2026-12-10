@@ -868,9 +868,9 @@ const Dashboard = () => {
                             e.stopPropagation();
                             setKycModalTarget({ type: u.role === 'partner' ? 'vendor' : 'delivery', item: u });
                           }}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"
+                          className="bg-[#D4AF37] hover:bg-[#F5D061] text-[#070709] text-xs font-black px-3.5 py-1.5 rounded-lg cursor-pointer"
                         >
-                          Verify Docs →
+                          View Documents →
                         </button>
                       </div>
                     ))}
@@ -1527,22 +1527,38 @@ const Dashboard = () => {
             </div>
 
             <div className="flex gap-3 pt-2 border-t border-[#D4AF37]/20">
-              <button
-                type="button"
-                onClick={async () => {
-                  const targetId = kycModalTarget.item?._id;
-                  if (targetId && !String(targetId).startsWith('s_') && !String(targetId).startsWith('d_') && !String(targetId).startsWith('u_')) {
-                    try { await API.put(`/admin/users/${targetId}/kyc`, { status: 'approved' }); } catch (e) {}
-                  }
-                  if (kycModalTarget.type === 'vendor') toggleSellerApproval(kycModalTarget.item);
-                  else if (kycModalTarget.type === 'delivery') toggleRiderKyc(kycModalTarget.item);
-                  else notify(`${kycModalTarget.item?.name} Approved! ✓`);
-                  setKycModalTarget(null);
-                }}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm py-3 rounded-xl shadow-lg cursor-pointer transition"
-              >
-                Final Approve & Notify Partner ✓
-              </button>
+              {(() => {
+                const docs = kycModalTarget.item?.kyc?.docs || {};
+                const allFourVerified = ['aadhaar', 'licence', 'passbook', 'selfie'].every(
+                  (k) => docs[k]?.status === 'verified'
+                );
+                if (!allFourVerified) {
+                  return (
+                    <div className="flex-1 bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold py-3 px-4 rounded-xl text-center">
+                      Verify all 4 documents 1-by-1 above to unlock Final Approve
+                    </div>
+                  );
+                }
+                return (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const targetId = kycModalTarget.item?._id;
+                      if (targetId && !String(targetId).startsWith('s_') && !String(targetId).startsWith('d_') && !String(targetId).startsWith('u_')) {
+                        try { await API.put(`/admin/users/${targetId}/kyc`, { status: 'approved' }); } catch (e) {}
+                      }
+                      setUsers((prev) => prev.map((u) => ((u._id || u.id) === targetId ? { ...u, approved: true, kycApproved: true, kyc: { ...(u.kyc || {}), status: 'approved' } } : u)));
+                      setSellers((prev) => prev.map((s) => ((s._id || s.id) === targetId ? { ...s, approved: true, kyc: { ...(s.kyc || {}), status: 'approved' } } : s)));
+                      setRiders((prev) => prev.map((r) => ((r._id || r.id) === targetId ? { ...r, kycApproved: true, kyc: { ...(r.kyc || {}), status: 'approved' } } : r)));
+                      notify(`${kycModalTarget.item?.name} Approved! App Unlocked ✓`);
+                      setKycModalTarget(null);
+                    }}
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm py-3 rounded-xl shadow-lg cursor-pointer transition"
+                  >
+                    Approve Partner Account ✓
+                  </button>
+                );
+              })()}
               <button type="button" onClick={() => setKycModalTarget(null)} className="px-5 py-3 rounded-xl border border-zinc-700 text-zinc-300 text-xs font-bold cursor-pointer">
                 Close
               </button>
