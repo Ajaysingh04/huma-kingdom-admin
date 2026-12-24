@@ -47,6 +47,7 @@ const SEED_CATEGORIES = [
   { id: 'desserts', name: 'Desserts', image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=300', description: 'Royal sweets, cakes & mithai', active: true },
   { id: 'beverages', name: 'Beverages', image: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=300', description: 'Shakes, royal lassi, chai & cold coffee', active: true }
 ];
+const SINGLE_VENDOR_RESTAURANT_ID = import.meta.env.VITE_SINGLE_VENDOR_RESTAURANT_ID || '6b1a83313a2b3155cc4e412d';
 
 const SEED_FOODS = [
   { _id: 'f_1', name: 'Premium California Almonds (500g)', category: 'Dry Fruits', price: 399, isVeg: true, available: true, vendor: 'Imran Dry Fruits', description: 'Crunchy, handpicked golden almonds rich in protein.', image: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=400' },
@@ -130,7 +131,7 @@ const Dashboard = () => {
     return [...saved, ...missing];
   });
   const [catStatusFilter, setCatStatusFilter] = useState('all'); // all | active | inactive
-  const [foods, setFoods] = useState(() => loadLS('hk_admin_foods', SEED_FOODS));
+  const [foods, setFoods] = useState(() => loadLS('hk_admin_foods', []));
   const [sellers, setSellers] = useState(() => loadLS('hk_admin_sellers', SEED_SELLERS));
   const [riders, setRiders] = useState(() => loadLS('hk_admin_riders', SEED_RIDERS));
   const [orders, setOrders] = useState(() => {
@@ -237,6 +238,7 @@ const Dashboard = () => {
         if (Array.isArray(d?.orders)) return d.orders;
         if (Array.isArray(d?.users)) return d.users;
         if (Array.isArray(d?.coupons)) return d.coupons;
+        if (Array.isArray(d?.value)) return d.value;
         return null;
       };
 
@@ -249,15 +251,22 @@ const Dashboard = () => {
         });
       }
       const liveFoods = extractArr(foodsRes);
-      if (liveFoods && liveFoods.length > 0) setFoods(liveFoods);
+      if (Array.isArray(liveFoods)) {
+        setFoods(liveFoods);
+      }
       const liveRests = extractArr(restsRes);
-      if (liveRests && liveRests.length > 0) setSellers(liveRests);
+      if (Array.isArray(liveRests)) {
+        setSellers(liveRests);
+      }
       const liveOrders = extractArr(ordersRes);
       if (liveOrders && liveOrders.length > 0) setOrders(liveOrders);
       const liveUsers = extractArr(usersRes);
       if (liveUsers && liveUsers.length > 0) {
         const normalizedUsers = liveUsers.map((u) => ({
           ...u,
+          active: u.isActive !== false,
+          online: Boolean(u.isOnline),
+          blocked: u.isActive === false,
           kycApproved: u.kyc?.status === 'approved',
           approved: u.kyc?.status === 'approved'
         }));
@@ -306,15 +315,30 @@ const Dashboard = () => {
   const saveFood = async (e) => {
     e.preventDefault();
     if (!foodForm.name.trim() || !foodForm.price) return;
-    const payload = { ...foodForm, name: foodForm.name.trim(), price: Number(foodForm.price) };
+    const categoryDoc = categories.find((category) => category.name?.toLowerCase() === foodForm.category?.toLowerCase());
+    const payload = {
+      ...foodForm,
+      name: foodForm.name.trim(),
+      price: Number(foodForm.price),
+      category: categoryDoc?._id || categoryDoc?.id || foodForm.category,
+      categoryName: foodForm.category,
+      restaurant: SINGLE_VENDOR_RESTAURANT_ID,
+      inStock: foodForm.available !== false
+    };
     if (editingFood) {
       const id = editingFood._id || editingFood.id;
-      try { await API.put(`/foods/${id}`, payload); } catch (err) {}
+      try { await API.put(`/foods/${id}`, payload); } catch (err) {
+        notify(err.response?.data?.errorMessage || 'Could not update the live menu item');
+        return;
+      }
       setFoods((prev) => prev.map((f) => ((f._id || f.id) === id ? { ...f, ...payload } : f)));
       notify(`Updated "${payload.name}"`);
     } else {
-      let created = { ...payload, _id: `food_${Date.now()}` };
-      try { const res = await API.post('/foods', payload); if (res.data?._id) created = res.data; } catch (err) {}
+      let created;
+      try { const res = await API.post('/foods', payload); created = res.data; } catch (err) {
+        notify(err.response?.data?.errorMessage || 'Could not add the live menu item');
+        return;
+      }
       setFoods((prev) => [created, ...prev]);
       notify(`Added "${payload.name}"`);
     }
@@ -322,13 +346,24 @@ const Dashboard = () => {
   };
   const deleteFood = async (item) => {
     const id = item._id || item.id;
-    try { await API.delete(`/foods/${id}`); } catch (err) {}
+    try { await API.delete(`/foods/${id}`); } catch (err) {
+      notify(err.response?.data?.errorMessage || 'Could not remove the live menu item');
+      return;
+    }
     setFoods((prev) => prev.filter((f) => (f._id || f.id) !== id));
     notify(`Deleted "${item.name}"`);
   };
-  const toggleFoodAvailability = (item) => {
+  const toggleFoodAvailability = async (item) => {
     const id = item._id || item.id;
-    setFoods((prev) => prev.map((f) => ((f._id || f.id) === id ? { ...f, available: !f.available } : f)));
+    const currentAvailability = item.inStock !== undefined ? item.inStock !== false : item.available !== false;
+    const nextAvailability = !currentAvailability;
+    try {
+      await API.put(`/foods/${id}`, { inStock: nextAvailability });
+    } catch (err) {
+      notify(err.response?.data?.errorMessage || 'Could not update live stock');
+      return;
+    }
+    setFoods((prev) => prev.map((f) => ((f._id || f.id) === id ? { ...f, inStock: nextAvailability, available: nextAvailability } : f)));
     notify(`${item.name} → ${item.available ? 'Out of Stock' : 'In Stock'}`);
   };
 
@@ -427,6 +462,8 @@ const Dashboard = () => {
   };
   const toggleSellerApproval = async (s) => {
     const id = s._id || s.id;
+
+
     let synced = false;
     try { await API.put(`/admin/restaurants/${id}`, { approved: !s.approved, isApproved: !s.approved }); synced = true; } catch (err) {}
     setSellers((prev) => prev.map((item) => ((item._id || item.id) === id ? { ...item, approved: !item.approved } : item)));
@@ -475,15 +512,19 @@ const Dashboard = () => {
     setRiders((prev) => prev.map((x) => (x._id === r._id ? { ...x, kycApproved: !x.kycApproved } : x)));
     notify(`${r.name} KYC ${r.kycApproved ? 'Revoked' : 'Approved!'}${synced ? ' (App Synced ✓)' : ''}`);
   };
-  const toggleRiderOnline = (r) => {
-    setRiders((prev) => prev.map((x) => (x._id === r._id ? { ...x, online: !x.online } : x)));
-    notify(`${r.name} is now ${r.online ? 'Offline' : 'Online'}`);
+  const toggleRiderOnline = async (r) => {
+    const nextOnline = !r.online;
+    const id = r._id || r.id;
+    let synced = false;
+    try { await API.put(`/admin/users/${id}/toggle-online`, { isOnline: nextOnline }); synced = true; } catch (err) {}
+    setRiders((prev) => prev.map((x) => (x._id === r._id ? { ...x, online: nextOnline } : x)));
+    notify(`${r.name} is now ${nextOnline ? 'Online' : 'Offline'}${synced ? ' (App Synced ✓)' : ''}`);
   };
   const toggleRiderActive = async (r) => {
     const nextActive = r.active === false;
     const id = r._id || r.id;
     let synced = false;
-    try { await API.put(`/admin/users/${id}/toggle-active`); synced = true; } catch (err) {}
+    try { await API.put(`/admin/users/${id}/toggle-active`, { isActive: nextActive }); synced = true; } catch (err) {}
     setRiders((prev) => prev.map((x) => (x._id === r._id ? { ...x, active: nextActive, online: nextActive ? x.online : false } : x)));
     notify(`Rider ${r.name} is now ${nextActive ? 'Active' : 'Inactive'}${synced ? ' (App Synced ✓)' : ''}`);
   };
