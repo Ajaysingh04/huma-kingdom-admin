@@ -322,7 +322,7 @@ const Dashboard = () => {
       price: Number(foodForm.price),
       category: categoryDoc?._id || categoryDoc?.id || foodForm.category,
       categoryName: foodForm.category,
-      restaurant: SINGLE_VENDOR_RESTAURANT_ID,
+      restaurant: foodForm.restaurant || editingFood?.restaurant?._id || editingFood?.restaurant || SINGLE_VENDOR_RESTAURANT_ID,
       inStock: foodForm.available !== false
     };
     if (editingFood) {
@@ -578,9 +578,10 @@ const Dashboard = () => {
   };
   const toggleUserBlock = async (u) => {
     const id = u._id || u.id;
+    const nextActive = Boolean(u.blocked);
     let synced = false;
     try {
-      await API.put(`/admin/users/${id}/toggle-active`);
+      await API.put(`/admin/users/${id}/toggle-active`, { isActive: nextActive });
       synced = true;
     } catch (err) {}
     setUsers((prev) => prev.map((x) => ((x._id || x.id) === id ? { ...x, blocked: !x.blocked, isActive: x.blocked } : x)));
