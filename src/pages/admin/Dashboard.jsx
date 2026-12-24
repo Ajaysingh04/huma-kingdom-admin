@@ -146,7 +146,9 @@ const Dashboard = () => {
   // Dashboard-style Filters
   const [foodSearch, setFoodSearch] = useState('');
   const [foodCatFilter, setFoodCatFilter] = useState('All');
+  const [foodRestFilter, setFoodRestFilter] = useState('All');
   const [foodVegFilter, setFoodVegFilter] = useState('all'); // all | veg | nonveg | out
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [orderStatusFilter, setOrderStatusFilter] = useState('all');
   const [sellerFilter, setSellerFilter] = useState('all'); // all | verified | pending | suspended
   const [riderFilter, setRiderFilter] = useState('all'); // all | online | kyc_pending | busy
@@ -540,9 +542,27 @@ const Dashboard = () => {
     setOrders((prev) => prev.map((o) => ((o._id || o.id) === id ? { ...o, status: nextStatus } : o)));
     notify(`Order #${String(id).slice(-6).toUpperCase()} → ${nextStatus.replace(/_/g, ' ')}`);
   };
-  const assignRiderToOrder = (ord, riderName) => {
+  const assignRiderToOrder = async (ord, riderName) => {
     const id = ord._id || ord.id;
-    setOrders((prev) => prev.map((o) => ((o._id || o.id) === id ? { ...o, riderName, status: riderName && o.status === 'confirmed' ? 'out_for_delivery' : o.status } : o)));
+    const riderObj = riders.find((r) => r.name === riderName);
+    try {
+      await API.put(`/orders/${id}/status`, {
+        deliveryPartnerId: riderObj?._id || null,
+        ...(riderObj && ord.status === 'confirmed' ? { status: 'out_for_delivery' } : {})
+      });
+    } catch (err) {}
+    setOrders((prev) =>
+      prev.map((o) =>
+        (o._id || o.id) === id
+          ? {
+              ...o,
+              riderName,
+              deliveryPartner: riderObj ? { _id: riderObj._id, name: riderObj.name, phone: riderObj.phone } : null,
+              status: riderName && o.status === 'confirmed' ? 'out_for_delivery' : o.status
+            }
+          : o
+      )
+    );
     notify(riderName ? `Assigned ${riderName} to #${String(id).slice(-6).toUpperCase()}` : 'Rider unassigned');
   };
 
@@ -618,16 +638,22 @@ const Dashboard = () => {
   const filteredFoods = useMemo(() => {
     return foods.filter((f) => {
       const catOk = foodCatFilter === 'All' || (f.category || '').toLowerCase() === foodCatFilter.toLowerCase();
+      const restId = String(f.restaurant?._id || f.restaurant || '');
+      const restName = (f.restaurant?.name || f.vendor || '').toLowerCase();
+      const restOk =
+        foodRestFilter === 'All' ||
+        restId === foodRestFilter ||
+        restName === foodRestFilter.toLowerCase();
       const vegOk =
         foodVegFilter === 'all' ||
         (foodVegFilter === 'veg' && f.isVeg !== false) ||
         (foodVegFilter === 'nonveg' && f.isVeg === false) ||
         (foodVegFilter === 'out' && f.available === false);
       const q = foodSearch.trim().toLowerCase();
-      const qOk = !q || f.name?.toLowerCase().includes(q) || f.category?.toLowerCase().includes(q) || f.vendor?.toLowerCase().includes(q);
-      return catOk && vegOk && qOk;
+      const qOk = !q || f.name?.toLowerCase().includes(q) || f.category?.toLowerCase().includes(q) || f.vendor?.toLowerCase().includes(q) || restName.includes(q);
+      return catOk && restOk && vegOk && qOk;
     });
-  }, [foods, foodCatFilter, foodVegFilter, foodSearch]);
+  }, [foods, foodCatFilter, foodRestFilter, foodVegFilter, foodSearch]);
 
   const filteredSellers = useMemo(() => {
     if (sellerFilter === 'verified') return sellers.filter((s) => s.approved && s.active !== false);
@@ -980,6 +1006,10 @@ const Dashboard = () => {
                   <option value="All">All Categories</option>
                   {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
                 </select>
+                <select value={foodRestFilter} onChange={(e) => setFoodRestFilter(e.target.value)} className="bg-[#1A1A22] border border-[#D4AF37]/30 text-[#F5D061] text-xs font-bold rounded-xl px-3 py-2.5 outline-none max-w-[190px]">
+                  <option value="All">All Restaurants</option>
+                  {sellers.map((s) => <option key={s._id || s.id} value={s._id || s.name}>{s.name}</option>)}
+                </select>
                 <button onClick={openAddFood} className="flex items-center gap-2 bg-gradient-to-r from-[#F5D061] to-[#D4AF37] text-[#070709] font-black text-xs px-4 py-2.5 rounded-xl cursor-pointer">
                   <Plus className="w-4 h-4" /> Add Food / Product
                 </button>
@@ -1228,15 +1258,31 @@ const Dashboard = () => {
               </div>
 
               <div className="space-y-3">
-                {filteredOrders.map((ord) => (
+                {filteredOrders.map((ord) => {
+                  const amount = ord.billDetails?.grandTotal ?? ord.totalAmount ?? 0;
+                  const custName = ord.user?.name || ord.customerName || 'Customer';
+                  const restName = ord.restaurant?.name || ord.restaurantName || 'Huma Store';
+                  const assignedRider = ord.deliveryPartner?.name || ord.riderName || '';
+                  return (
                   <div key={ord._id || ord.id} className="bg-[#121216] border border-[#D4AF37]/25 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-black text-[#F5D061]">Order #{String(ord._id || ord.id).slice(-6).toUpperCase()} • ₹{ord.totalAmount || 499}</p>
-                      <p className="text-xs text-zinc-300 mt-0.5">{ord.customerName || 'Customer'} → {ord.restaurantName || 'Huma Store'}</p>
+                      <p className="text-sm font-black text-[#F5D061]">Order #{String(ord._id || ord.id).slice(-6).toUpperCase()} • ₹{amount}</p>
+                      <p className="text-xs text-zinc-300 mt-0.5">{custName} → {restName}</p>
+                      <p className="text-[11px] text-zinc-500 mt-0.5">
+                        {ord.items?.length || 0} item(s) • {(ord.paymentMethod || 'COD').toUpperCase()}
+                        {ord.createdAt ? ` • ${new Date(ord.createdAt).toLocaleString()}` : ''}
+                      </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrder(ord)}
+                        className="bg-[#1A1A22] hover:bg-[#23232E] border border-[#D4AF37]/40 text-[#F5D061] text-xs font-bold rounded-xl px-3 py-2 cursor-pointer transition"
+                      >
+                        View
+                      </button>
                       <select
-                        value={ord.riderName || ''}
+                        value={assignedRider}
                         onChange={(e) => assignRiderToOrder(ord, e.target.value)}
                         className="bg-[#1A1A22] border border-[#D4AF37]/30 text-white text-xs font-bold rounded-xl px-3 py-2 outline-none"
                       >
@@ -1260,7 +1306,8 @@ const Dashboard = () => {
                       </select>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1605,6 +1652,78 @@ const Dashboard = () => {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-[#121218] border border-[#D4AF37]/40 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D4AF37]/20 pb-3">
+              <div>
+                <h3 className="text-lg font-black text-[#F5D061]">
+                  Order #{String(selectedOrder._id || selectedOrder.id).slice(-6).toUpperCase()}
+                </h3>
+                <p className="text-xs text-zinc-400 capitalize">
+                  Status: {(selectedOrder.status || 'placed').replace(/_/g, ' ')} • {(selectedOrder.paymentMethod || 'COD').toUpperCase()} ({selectedOrder.paymentStatus || 'pending'})
+                </p>
+              </div>
+              <button onClick={() => setSelectedOrder(null)} className="text-zinc-400 hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="bg-[#181820] border border-[#D4AF37]/20 rounded-xl p-3">
+                <p className="text-zinc-400 font-bold mb-1">Customer</p>
+                <p className="text-white font-bold">{selectedOrder.user?.name || selectedOrder.customerName || 'Customer'}</p>
+                {(selectedOrder.user?.phone || selectedOrder.deliveryAddress?.phone) && (
+                  <p className="text-zinc-300 mt-0.5">{selectedOrder.user?.phone || selectedOrder.deliveryAddress?.phone}</p>
+                )}
+              </div>
+              <div className="bg-[#181820] border border-[#D4AF37]/20 rounded-xl p-3">
+                <p className="text-zinc-400 font-bold mb-1">Restaurant & Rider</p>
+                <p className="text-[#F5D061] font-bold">{selectedOrder.restaurant?.name || selectedOrder.restaurantName || 'Huma Store'}</p>
+                <p className="text-zinc-300 mt-0.5">Rider: {selectedOrder.deliveryPartner?.name || selectedOrder.riderName || 'Unassigned'}</p>
+              </div>
+            </div>
+
+            {selectedOrder.deliveryAddress && (
+              <div className="bg-[#181820] border border-[#D4AF37]/20 rounded-xl p-3 text-xs">
+                <p className="text-zinc-400 font-bold mb-1">Delivery Address</p>
+                <p className="text-zinc-200">
+                  {[
+                    selectedOrder.deliveryAddress.street || selectedOrder.deliveryAddress.address,
+                    selectedOrder.deliveryAddress.landmark,
+                    selectedOrder.deliveryAddress.city,
+                    selectedOrder.deliveryAddress.pincode
+                  ].filter(Boolean).join(', ') || 'Address not provided'}
+                </p>
+              </div>
+            )}
+
+            <div className="bg-[#181820] border border-[#D4AF37]/20 rounded-xl p-3 space-y-2">
+              <p className="text-xs text-zinc-400 font-bold">Order Items</p>
+              {(selectedOrder.items || []).length === 0 ? (
+                <p className="text-xs text-zinc-500">No item details available.</p>
+              ) : (
+                (selectedOrder.items || []).map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between text-xs border-b border-zinc-800/80 pb-1.5 last:border-0 last:pb-0">
+                    <span className="text-white font-semibold">{item.quantity || 1} × {item.name || item.food?.name || 'Item'}</span>
+                    <span className="text-[#F5D061] font-bold">₹{(item.price || 0) * (item.quantity || 1)}</span>
+                  </div>
+                ))
+              )}
+              <div className="flex items-center justify-between pt-2 border-t border-[#D4AF37]/20 text-sm font-black">
+                <span className="text-zinc-300">Grand Total</span>
+                <span className="text-emerald-400">₹{selectedOrder.billDetails?.grandTotal ?? selectedOrder.totalAmount ?? 0}</span>
+              </div>
+            </div>
+
+            {selectedOrder.createdAt && (
+              <p className="text-[11px] text-zinc-500 text-right">
+                Placed: {new Date(selectedOrder.createdAt).toLocaleString()}
+              </p>
+            )}
           </div>
         </div>
       )}
