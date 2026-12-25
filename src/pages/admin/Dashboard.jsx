@@ -756,19 +756,6 @@ const Dashboard = () => {
           })}
         </nav>
 
-        {/* Quick Portal Switch Links */}
-        <div className="pt-4 mt-4 border-t border-[#D4AF37]/20 space-y-2">
-          <p className="text-[10px] font-extrabold text-zinc-500 uppercase tracking-wider px-1">Open Live Portals</p>
-          <a href="/" target="_blank" rel="noreferrer" className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#14141A] border border-[#D4AF37]/20 text-xs font-bold text-zinc-300 hover:text-[#F5D061]">
-            <span>Customer App</span><ExternalLink className="w-3.5 h-3.5" />
-          </a>
-          <a href="/partner" target="_blank" rel="noreferrer" className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#14141A] border border-[#D4AF37]/20 text-xs font-bold text-zinc-300 hover:text-[#F5D061]">
-            <span>Vendor Portal</span><ExternalLink className="w-3.5 h-3.5" />
-          </a>
-          <a href="/delivery" target="_blank" rel="noreferrer" className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#14141A] border border-[#D4AF37]/20 text-xs font-bold text-zinc-300 hover:text-[#F5D061]">
-            <span>Delivery Portal</span><ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
       </aside>
 
       {/* ==================== MAIN CONTENT AREA ==================== */}

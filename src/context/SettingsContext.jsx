@@ -7,12 +7,12 @@ export const useSettings = () => useContext(SettingsContext);
 
 export const SettingsProvider = ({ children }) => {
   const [settings, setSettings] = useState({
-    siteTitle: 'Zipzo',
-    adminHeaderText: 'Zipzo Admin',
+    siteTitle: 'Huma Kingdom',
+    adminHeaderText: 'Huma Kingdom Admin',
     adminHeaderColor: '',
     faviconUrl: '',
     logoUrl: '',
-    primaryColor: '#f43f5e'
+    primaryColor: '#D4AF37'
   });
 
   useEffect(() => {
@@ -20,7 +20,14 @@ export const SettingsProvider = ({ children }) => {
       try {
         const res = await API.get('/settings');
         if (res.data) {
-          setSettings(res.data);
+          const cleanTitle = (val, fallback) =>
+            !val || /appsica|zipzo/i.test(val) ? fallback : val;
+          const normalized = {
+            ...res.data,
+            siteTitle: cleanTitle(res.data.siteTitle, 'Huma Kingdom'),
+            adminHeaderText: cleanTitle(res.data.adminHeaderText, 'Huma Kingdom Admin')
+          };
+          setSettings(normalized);
           
           // Apply globally
           if (res.data.primaryColor) {
@@ -50,9 +57,7 @@ export const SettingsProvider = ({ children }) => {
             }
           }
 
-          if (res.data.siteTitle) {
-            document.title = res.data.siteTitle;
-          }
+          document.title = normalized.siteTitle || 'Huma Kingdom';
           if (res.data.faviconUrl) {
             let link = document.querySelector("link[rel~='icon']");
             if (!link) {
